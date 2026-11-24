@@ -169,6 +169,16 @@ function printProblems(header: string, problems: Problem[]): void {
   for (const p of problems) err(`  - ${formatProblem(p)}`);
 }
 
+/** Folders this launch will use, so a missing folder in a section that is not running does not block it. */
+export function selectedFolders(ws: Workspace, sections: readonly Section[], tabs?: readonly string[]): Set<string> {
+  const terminals = tabs ? ws.terminals.filter((t) => tabs.includes(t.name)) : ws.terminals;
+  return new Set([
+    ...(sections.includes('editor') ? ws.editor.map((e) => e.path) : []),
+    ...(sections.includes('terminals') ? terminals.map((t) => t.cwd) : []),
+    ...(sections.includes('explorer') ? ws.explorer : []),
+  ]);
+}
+
 export async function launch(host: Host, queries: string[], args: Args): Promise<number> {
   const { config, problems: configProblems } = loadConfig(host);
   const problems: Problem[] = [...configProblems];
@@ -181,14 +191,9 @@ export async function launch(host: Host, queries: string[], args: Args): Promise
   }
 
   const plans: Plan[] = [];
+  const only: readonly Section[] | undefined = args.only ?? (args.tabs ? ['terminals'] : undefined);
   for (const ws of selected) {
-    const only: readonly Section[] | undefined = args.only ?? (args.tabs ? ['terminals'] : undefined);
-    const paths = args.tabs ? new Set([
-      ...ws.terminals.filter((t) => args.tabs!.includes(t.name)).map((t) => t.cwd),
-      ...(only?.includes('editor') ? ws.editor.map((e) => e.path) : []),
-      ...(only?.includes('explorer') ? ws.explorer : []),
-    ]) : undefined;
-    problems.push(...checkFolders(ws, host, paths));
+    problems.push(...checkFolders(ws, host, selectedFolders(ws, only ?? SECTIONS, args.tabs)));
     const r = planWorkspace(ws, config.settings, host, { only, terminal: args.terminal, tabs: args.tabs });
     problems.push(...r.problems);
     plans.push(r.plan);

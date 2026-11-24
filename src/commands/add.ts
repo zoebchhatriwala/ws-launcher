@@ -3,7 +3,7 @@ import { type Document, isMap, isScalar, parseDocument, stringify, YAMLMap } fro
 import type { Host } from '../host.js';
 import { pathFor } from '../os.js';
 import { EXIT, WsError } from '../errors.js';
-import { configPath } from '../config/load.js';
+import { configPath, readConfigText } from '../config/load.js';
 import { displayPathForConfig, resolvePath } from '../config/paths.js';
 import { NAME_PATTERN, validateConfig } from '../config/validate.js';
 import { RESERVED_NAMES } from '../config/types.js';
@@ -98,12 +98,7 @@ export async function addCommand(host: Host, opts: AddOptions): Promise<number> 
   if (!host.isDir(folder)) throw new WsError(EXIT.usage, `not a folder: ${folder}`);
 
   const file = configPath(host);
-  let text: string | undefined;
-  try {
-    text = fs.readFileSync(file, 'utf8');
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw new WsError(EXIT.config, `Cannot read ${file}: ${(e as Error).message}`);
-  }
+  const text = readConfigText(file);
 
   let root: string | undefined;
   let editor: string;

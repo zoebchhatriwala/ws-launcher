@@ -3,9 +3,22 @@ import { describe, it } from 'node:test';
 import { desktopExecArg, linuxDesktopFile, macCommandFile, windowsShortcutScript } from '../src/commands/shortcut.js';
 import { parseArgs } from '../src/main.js';
 import { WsError } from '../src/errors.js';
-import { batchEscape, cmdQuote, shQuote, splitCommandLine, winArg } from '../src/plan/quote.js';
+import { batchEscape, cmdArg, cmdQuote, shQuote, splitCommandLine, winArg } from '../src/plan/quote.js';
 import { whichIn } from '../src/host.js';
+import { colorEnabled } from '../src/ui.js';
 import { fakeHost } from './helpers.js';
+
+describe('color', () => {
+  it('follows NO_COLOR, then FORCE_COLOR, then the terminal', () => {
+    assert.equal(colorEnabled({}, true), true);
+    assert.equal(colorEnabled({}, false), false);
+    assert.equal(colorEnabled({ NO_COLOR: '1', FORCE_COLOR: '1' }, true), false);
+    assert.equal(colorEnabled({ NO_COLOR: '' }, true), true);
+    assert.equal(colorEnabled({ FORCE_COLOR: '1' }, false), true);
+    assert.equal(colorEnabled({ FORCE_COLOR: '' }, false), true);
+    assert.equal(colorEnabled({ FORCE_COLOR: '0' }, true), false);
+  });
+});
 
 describe('quoting', () => {
   it('winArg follows MSVCRT rules', () => {
@@ -14,6 +27,12 @@ describe('quoting', () => {
     assert.equal(winArg('C:\\dir with space\\'), '"C:\\dir with space\\\\"');
     assert.equal(winArg('say "hi"'), '"say \\"hi\\""');
     assert.equal(winArg(''), '""');
+  });
+  it('cmdArg also quotes cmd.exe metacharacters', () => {
+    assert.equal(cmdArg('plain'), 'plain');
+    assert.equal(cmdArg('C:\\code\\R&D'), '"C:\\code\\R&D"');
+    for (const ch of ['&', '|', '<', '>', '^', '(', ')']) assert.equal(cmdArg(`a${ch}b`), `"a${ch}b"`);
+    assert.equal(cmdArg('C:\\dir with space\\'), winArg('C:\\dir with space\\'));
   });
   it('cmdQuote doubles trailing backslashes', () => {
     assert.equal(cmdQuote('C:\\'), '"C:\\\\"');

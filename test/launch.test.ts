@@ -34,6 +34,35 @@ function fixture(t: TestContext) {
   return { dir, run };
 }
 
+describe('reading the config file', () => {
+  const cli = (config: string, ...args: string[]) =>
+    spawnSync(process.execPath, [path.resolve('.test-build/src/cli.js'), ...args], {
+      encoding: 'utf8',
+      timeout: 10000,
+      env: { ...process.env, WS_CONFIG: config, NO_COLOR: '1' },
+    });
+
+  it('accepts a UTF-8 byte order mark in every command', (t) => {
+    const dir = tempDir('bom');
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const config = path.join(dir, 'config.yaml');
+    fs.writeFileSync(config, '﻿version: 1\nworkspaces:\n  demo: {}\n');
+    const doctor = cli(config, 'doctor');
+    assert.equal(doctor.status, 0, doctor.stdout + doctor.stderr);
+    assert.match(doctor.stdout, /Config OK: 1 workspace\./);
+    assert.match(cli(config, 'list').stdout, /demo/);
+  });
+
+  it('doctor reports an unreadable config instead of calling it missing', (t) => {
+    const dir = tempDir('unreadable');
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const r = cli(dir, 'doctor'); // a folder: reading it fails with EISDIR on every OS
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /Cannot read /);
+    assert.doesNotMatch(r.stdout, /No config file yet/);
+  });
+});
+
 describe('named tab CLI launches', () => {
   it('runs only the named tab despite missing unrelated folders and editor', (t) => {
     const { dir, run } = fixture(t);
@@ -60,6 +89,17 @@ describe('named tab CLI launches', () => {
     assert.equal(r.status, 1);
     assert.match(r.stderr, /folder does not exist: .*missing-editor/);
     assert.match(r.stderr, /editor "missing-editor-command" was not found/);
+  });
+
+  it('--only checks only the folders of the sections it runs', (t) => {
+    const { run } = fixture(t);
+    const urls = run('demo', '--only', 'urls');
+    assert.equal(urls.status, 0, urls.stderr);
+    assert.match(urls.stdout, /http:\/\/localhost:3000/);
+    const explorer = run('demo', '--only', 'explorer');
+    assert.equal(explorer.status, 1);
+    assert.match(explorer.stderr, /folder does not exist: .*missing-explorer/);
+    assert.doesNotMatch(explorer.stderr, /missing-frontend|missing-editor/);
   });
 
   it('fails the entire launch if a selected workspace lacks the named tab', (t) => {

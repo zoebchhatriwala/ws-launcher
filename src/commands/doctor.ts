@@ -1,8 +1,7 @@
-import fs from 'node:fs';
 import type { Host } from '../host.js';
 import { OS_LABEL } from '../os.js';
 import { EXIT, formatProblem, type Problem } from '../errors.js';
-import { configPath, loadConfigText, wsDir } from '../config/load.js';
+import { configPath, loadConfigText, readConfigText, wsDir } from '../config/load.js';
 import { checkFolders } from '../config/validate.js';
 import type { Settings } from '../config/types.js';
 import { editorSpawn } from '../plan/planner.js';
@@ -22,9 +21,16 @@ export function doctorCommand(host: Host, version: string): number {
   row('data folder', wsDir(host));
 
   let text: string | undefined;
+  let unreadable: string | undefined;
   try {
-    text = fs.readFileSync(file, 'utf8');
-  } catch {
+    text = readConfigText(file);
+  } catch (e) {
+    unreadable = (e as Error).message;
+  }
+  if (unreadable) {
+    out('');
+    out(c.red(unreadable));
+  } else if (text === undefined) {
     out('');
     out(c.yellow('No config file yet.') + ' Run "ws add" inside a project folder, or "ws edit" to start from a template.');
   }
@@ -56,6 +62,7 @@ export function doctorCommand(host: Host, version: string): number {
   if (settings.root) row('root', settings.root);
   out('');
 
+  if (unreadable) return EXIT.config;
   if (text === undefined) return EXIT.ok;
   if (!problems.length && !folderProblems.length) {
     out(c.green(`Config OK: ${count} workspace${count === 1 ? '' : 's'}.`));

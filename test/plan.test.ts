@@ -3,7 +3,11 @@ import { describe, it } from 'node:test';
 import { loadConfigText } from '../src/config/load.js';
 import type { Host } from '../src/host.js';
 import { planWorkspace } from '../src/plan/planner.js';
-import { chooseTerminal } from '../src/plan/terminals.js';
+import { ADAPTERS, chooseTerminal } from '../src/plan/terminals.js';
+import { TERMINAL_IDS } from '../src/config/types.js';
+import { buildPrompt } from '../src/commands/ai.js';
+import { configHeader } from '../src/commands/template.js';
+import { GUIDES } from '../src/help.js';
 import { formatProblem } from '../src/errors.js';
 import type { OS } from '../src/os.js';
 import { fakeHost, matchSnapshot } from './helpers.js';
@@ -74,6 +78,32 @@ describe('plan snapshots (every OS and terminal adapter)', () => {
     });
   }
 });
+
+describe('terminal adapter registry', () => {
+  // An adapter id is listed in several places that cannot import each other. Keep them in step.
+  const ids = ADAPTERS.map((a) => a.id);
+
+  it('settings.terminal accepts exactly auto, merged and every adapter', () => {
+    assert.deepEqual([...TERMINAL_IDS].sort(), ['auto', 'merged', ...ids].sort());
+  });
+
+  it('every adapter has a snapshot test', () => {
+    const tested = new Set(MATRIX.map((m) => m.terminal));
+    assert.deepEqual(ids.filter((id) => !tested.has(id)), []);
+  });
+
+  it('every adapter is named in the AI prompt, the config template and the terminals guide', () => {
+    const texts = { 'ws ai prompt': buildPrompt(promptContext()), 'config template': configHeader('code'), 'ws help terminals': GUIDES.terminals!.body };
+    for (const [where, text] of Object.entries(texts)) {
+      assert.deepEqual(ids.filter((id) => !new RegExp(`(^|[^\\w-])${id}([^\\w-]|$)`).test(text)), [], `missing from ${where}`);
+    }
+  });
+});
+
+function promptContext() {
+  const host = fakeHost('linux');
+  return { host, settings: { editor: 'code', terminal: 'auto' }, configText: undefined, scanBase: host.home, projects: [], request: 'x' };
+}
 
 describe('planner behaviour', () => {
   it('orders sections apps, editor, terminals, explorer, urls', () => {
@@ -229,6 +259,20 @@ describe('terminal choice', () => {
     assert.deepEqual(none, { kind: 'merged', reason: 'no supported terminal emulator found' });
     const ssh = chooseTerminal(fakeHost('mac', { env: { SSH_CONNECTION: '1 2 3 4' } }), 'auto');
     assert.equal(ssh.kind, 'merged');
+  });
+
+  it('conhost quotes folders containing cmd.exe metacharacters', () => {
+    const host = fakeHost('win');
+    const choice = chooseTerminal(host, 'conhost');
+    assert.equal(choice.kind, 'adapter');
+    const { adapter } = choice as Extract<typeof choice, { kind: 'adapter' }>;
+    const out = adapter.plan([{ name: 'api', cwd: 'C:\\code\\R&D', argv: ['cmd.exe', '/k', 'C:\\Users\\dev\\.ws\\run\\x\\api.cmd'] }], {
+      host,
+      workspace: 'x',
+      runDir: 'C:\\Users\\dev\\.ws\\run\\x',
+    });
+    // Unquoted, cmd.exe would split the line at "&" and run "D cmd.exe ..." as a second command.
+    assert.match(out.spawns[0]!.args.at(-1)!, /\/D "C:\\code\\R&D" cmd\.exe/);
   });
 
   it('explains when a configured terminal is unavailable', () => {

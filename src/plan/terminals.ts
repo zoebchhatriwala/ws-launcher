@@ -1,7 +1,7 @@
 import type { Host } from '../host.js';
 import { type OS, OS_LABEL, pathFor } from '../os.js';
 import type { FileSpec, SpawnSpec } from './types.js';
-import { appleQuote, shJoin, shQuote, winArg, wtEscape } from './quote.js';
+import { appleQuote, cmdArg, shJoin, shQuote, wtEscape } from './quote.js';
 
 /** One terminal to open: its tab title, folder, and the command the tab runs. */
 export interface TabLaunch {
@@ -57,7 +57,7 @@ const conhost: Adapter = {
     // `start` always opens a new console window; title is the first quoted argument.
     const spawns = tabs.map((t) => ({
       command: 'cmd.exe',
-      args: ['/d', '/s', '/c', `"start "${t.name.replace(/"/g, '')}" /D ${winArg(t.cwd)} ${t.argv.map(winArg).join(' ')}"`],
+      args: ['/d', '/s', '/c', `"start "${t.name.replace(/"/g, '')}" /D ${cmdArg(t.cwd)} ${t.argv.map(cmdArg).join(' ')}"`],
       verbatim: true,
       hide: true,
     }));

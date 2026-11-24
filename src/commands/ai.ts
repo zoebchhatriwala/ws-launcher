@@ -4,7 +4,7 @@ import { parse as parseYamlText, stringify } from 'yaml';
 import type { Host } from '../host.js';
 import { OS_LABEL, pathFor } from '../os.js';
 import { EXIT, formatProblem, type Problem, WsError } from '../errors.js';
-import { configPath, loadConfigText } from '../config/load.js';
+import { configPath, loadConfigText, readConfigText } from '../config/load.js';
 import { displayPathForConfig, resolvePath } from '../config/paths.js';
 import { checkFolders } from '../config/validate.js';
 import type { Settings } from '../config/types.js';
@@ -309,12 +309,7 @@ function printBlock(title: string, text: string): void {
 export async function aiCommand(host: Host, opts: AiOptions, io: AiIO = realIO(host)): Promise<number> {
   const P = pathFor(host.os);
   const file = configPath(host);
-  let configText: string | undefined;
-  try {
-    configText = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw new WsError(EXIT.config, `Cannot read ${file}: ${(e as Error).message}`);
-  }
+  const configText = readConfigText(file);
   let settings: Settings = { editor: EDITOR_CANDIDATES.find((e) => host.which(e)) ?? 'code', terminal: 'auto' };
   if (configText !== undefined) {
     const r = loadConfigText(configText, host, file);

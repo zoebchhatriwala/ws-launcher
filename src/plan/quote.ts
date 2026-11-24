@@ -47,10 +47,22 @@ export function wtEscape(s: string): string {
 
 /**
  * MSVCRT-style quoting of one argument, as CreateProcess consumers expect.
- * Used when building a command line by hand (e.g. after `start`).
+ * Used when building a command line by hand (e.g. a shortcut's Arguments).
  */
 export function winArg(s: string): string {
-  if (s && !/[\s"]/.test(s)) return s;
+  return s && !/[\s"]/.test(s) ? s : msvcrtQuote(s);
+}
+
+/**
+ * winArg for a command line that cmd.exe parses first (`cmd /s /c "start ..."`): also quotes
+ * cmd's metacharacters, which are literal only inside double quotes. Without this, a folder
+ * such as C:\code\R&D is split at the "&" and the rest runs as a second command.
+ */
+export function cmdArg(s: string): string {
+  return s && !/[\s"&|<>^()]/.test(s) ? s : msvcrtQuote(s);
+}
+
+function msvcrtQuote(s: string): string {
   let out = '"';
   let backslashes = 0;
   for (const ch of s) {
