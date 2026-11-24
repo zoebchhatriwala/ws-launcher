@@ -365,10 +365,11 @@ export function parseHostPort(s: string): { host: string; port: number } | undef
   return { host, port };
 }
 
-/** Folder existence checks, run only for the workspaces being launched. */
-export function checkFolders(ws: Workspace, host: Host): Problem[] {
+/** Check workspace folders, optionally restricted to the paths selected for this launch. */
+export function checkFolders(ws: Workspace, host: Host, paths?: ReadonlySet<string>): Problem[] {
   const problems: Problem[] = [];
   for (const f of ws.folders) {
+    if (paths && !paths.has(f.path)) continue;
     if (!host.exists(f.path)) problems.push({ at: f.at, message: `folder does not exist: ${f.path}` });
     else if (!host.isDir(f.path)) problems.push({ at: f.at, message: `not a folder: ${f.path}` });
   }

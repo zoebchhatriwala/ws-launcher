@@ -42,6 +42,7 @@ Options for opening:
   --dry-run                 print what would happen; launch nothing, write nothing
   --only <sections>         comma-separated subset of: ${SECTIONS.join(', ')}
   --terminal <id>           use this terminal for this run (e.g. merged, wt, kitty)
+  --tab <name>              run only this named terminal tab (repeat for several)
 
 Options for add / ai:
   --yes, -y                 save without asking
@@ -70,6 +71,7 @@ export interface Args {
   dryRun: boolean;
   only?: Section[];
   terminal?: string;
+  tabs?: string[];
   name?: string;
   scanDir?: string;
   paste: boolean;
@@ -79,7 +81,7 @@ export interface Args {
   fromShortcut: boolean;
 }
 
-const FLAGS = ['--dry-run', '--only', '--terminal', '--name', '--in', '--paste', '--yes', '--help', '--version', '--from-shortcut'];
+const FLAGS = ['--dry-run', '--only', '--terminal', '--tab', '--name', '--in', '--paste', '--yes', '--help', '--version', '--from-shortcut'];
 
 export function parseArgs(argv: string[]): Args {
   const a: Args = { positionals: [], dryRun: false, paste: false, yes: false, help: false, version: false, fromShortcut: false };
@@ -123,6 +125,12 @@ export function parseArgs(argv: string[]): Args {
       case '--terminal':
         a.terminal = value();
         break;
+      case '--tab': {
+        const name = value().trim();
+        if (!name) throw new WsError(EXIT.usage, '--tab needs a non-empty name');
+        (a.tabs ??= []).push(name);
+        break;
+      }
       case '--name':
         a.name = value();
         break;
@@ -174,8 +182,14 @@ export async function launch(host: Host, queries: string[], args: Args): Promise
 
   const plans: Plan[] = [];
   for (const ws of selected) {
-    problems.push(...checkFolders(ws, host));
-    const r = planWorkspace(ws, config.settings, host, { only: args.only, terminal: args.terminal });
+    const only: readonly Section[] | undefined = args.only ?? (args.tabs ? ['terminals'] : undefined);
+    const paths = args.tabs ? new Set([
+      ...ws.terminals.filter((t) => args.tabs!.includes(t.name)).map((t) => t.cwd),
+      ...(only?.includes('editor') ? ws.editor.map((e) => e.path) : []),
+      ...(only?.includes('explorer') ? ws.explorer : []),
+    ]) : undefined;
+    problems.push(...checkFolders(ws, host, paths));
+    const r = planWorkspace(ws, config.settings, host, { only, terminal: args.terminal, tabs: args.tabs });
     problems.push(...r.problems);
     plans.push(r.plan);
   }

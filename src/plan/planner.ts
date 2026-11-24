@@ -2,7 +2,7 @@ import type { Host } from '../host.js';
 import type { Settings, TerminalSpec, Workspace } from '../config/types.js';
 import { wsDir } from '../config/load.js';
 import { pathFor } from '../os.js';
-import type { Problem } from '../errors.js';
+import { type Problem, suggest } from '../errors.js';
 import { type Action, type Plan, type Section, SECTIONS, type SpawnSpec } from './types.js';
 import { cmdQuote, fileStem, splitCommandLine } from './quote.js';
 import { mergedLauncher, resolveShell, type Shell, tabLauncher } from './scripts.js';
@@ -12,6 +12,8 @@ export interface PlanOptions {
   only?: readonly Section[];
   /** Overrides settings.terminal for this run. */
   terminal?: string;
+  /** Select terminal entries by exact name; defaults to the terminals section only. */
+  tabs?: readonly string[];
 }
 
 export function runDir(host: Host, workspace: string): string {
@@ -57,11 +59,27 @@ function isProblem<T extends object>(v: T | Problem): v is Problem {
 }
 
 export function planWorkspace(ws: Workspace, settings: Settings, host: Host, opts: PlanOptions = {}): { plan: Plan; problems: Problem[] } {
-  const sections = new Set(opts.only ?? SECTIONS);
+  const sections = new Set<Section>(opts.only ?? (opts.tabs ? ['terminals'] : SECTIONS));
   const problems: Problem[] = [];
   const at = `workspaces.${ws.name}`;
   const plan: Plan = { workspace: ws.name, terminal: '', actions: [], notes: [...ws.skipped] };
   const dir = runDir(host, ws.name);
+
+  if (opts.tabs) {
+    if (!sections.has('terminals')) {
+      problems.push({ at: '--tab', message: '--only must include terminals when selecting tabs' });
+    }
+    const names = ws.terminals.map((t) => t.name);
+    for (const name of new Set(opts.tabs)) {
+      if (names.includes(name)) continue;
+      const s = suggest(name, names);
+      problems.push({
+        at: '--tab',
+        message: `no terminal tab named "${name}" in workspace "${ws.name}"${s ? ` (did you mean "${s}"?)` : ''}. Available: ${names.join(', ') || '(none)'}`,
+      });
+    }
+    if (problems.length) return { plan, problems };
+  }
 
   const push = (section: Section, label: string, spawn: SpawnSpec | Problem, extra: Partial<Action> = {}) => {
     if (isProblem(spawn)) problems.push({ at: spawn.at ?? at, message: spawn.message });
@@ -94,7 +112,8 @@ export function planWorkspace(ws: Workspace, settings: Settings, host: Host, opt
       }
 
       case 'terminals': {
-        if (!ws.terminals.length) break;
+        const terminals = opts.tabs ? ws.terminals.filter((t) => opts.tabs!.includes(t.name)) : ws.terminals;
+        if (!terminals.length) break;
         const choice = chooseTerminal(host, opts.terminal ?? settings.terminal);
         if (choice.kind === 'error') {
           problems.push({ at: opts.terminal ? '--terminal' : 'settings.terminal', message: choice.message });
@@ -102,7 +121,7 @@ export function planWorkspace(ws: Workspace, settings: Settings, host: Host, opt
         }
         const stems = new Set<string>();
         const prepared: { term: TerminalSpec; shell: Shell; stem: string }[] = [];
-        for (const t of ws.terminals) {
+        for (const t of terminals) {
           const shell = resolveShell(t, settings, host);
           if ('message' in shell) {
             problems.push({ at: `${at} terminal "${t.name}"`, message: shell.message });

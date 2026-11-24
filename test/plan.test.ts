@@ -138,6 +138,75 @@ describe('planner behaviour', () => {
   });
 });
 
+describe('named terminal selection', () => {
+  for (const m of MATRIX) {
+    it(`selects only api with ${m.name}`, () => {
+      const host = fakeHost(m.os, { commands: m.commands, env: m.env });
+      const { config } = loadConfigText(SAMPLE, host, 'cfg');
+      const r = planWorkspace(config.workspaces.get('shop')!, config.settings, host, { terminal: m.terminal, tabs: ['api'] });
+      assert.deepEqual(r.problems, []);
+      assert.equal(r.plan.terminal, m.terminal);
+      assert.deepEqual(r.plan.actions.map((a) => a.section), ['terminals']);
+      const action = r.plan.actions[0]!;
+      const scripts = JSON.stringify({ files: action.files, merged: action.merged });
+      assert.match(scripts, /uvicorn/);
+      assert.doesNotMatch(scripts, /npm run dev/);
+      if (m.terminal === 'merged') assert.deepEqual(action.merged!.map((t) => t.name), ['api']);
+      else assert.match(action.label, /open 1 terminal .* \(api\)$/);
+    });
+  }
+
+  it('deduplicates selections, preserves config order and can include other sections', () => {
+    const host = fakeHost('win', { commands: ['code'] });
+    const { config } = loadConfigText(SAMPLE, host, 'cfg');
+    const ws = config.workspaces.get('shop')!;
+    const r = planWorkspace(ws, config.settings, host, {
+      tabs: ['web app', 'api', 'api'], terminal: 'merged', only: ['editor', 'terminals'],
+    });
+    assert.deepEqual(r.problems, []);
+    assert.deepEqual([...new Set(r.plan.actions.map((a) => a.section))], ['editor', 'terminals']);
+    assert.deepEqual(r.plan.actions.find((a) => a.merged)!.merged!.map((t) => t.name), ['api', 'web app']);
+    assert.equal(ws.terminals.length, 3);
+  });
+
+  it('reports unknown names with workspace, suggestion and available names before planning actions', () => {
+    const host = fakeHost('win');
+    const { config } = loadConfigText(SAMPLE, host, 'cfg');
+    const r = planWorkspace(config.workspaces.get('shop')!, config.settings, host, { tabs: ['api', 'web ap'] });
+    assert.deepEqual(r.plan.actions, []);
+    assert.equal(r.problems[0]!.at, '--tab');
+    assert.match(r.problems[0]!.message, /no terminal tab named "web ap" in workspace "shop"/);
+    assert.match(r.problems[0]!.message, /did you mean "web app"/);
+    assert.match(r.problems[0]!.message, /Available: api, web app, shell/);
+  });
+
+  it('reports selection in a workspace with no available terminals', () => {
+    const host = fakeHost('win');
+    const { config } = loadConfigText('workspaces:\n  empty: {}\n', host, 'cfg');
+    const r = planWorkspace(config.workspaces.get('empty')!, config.settings, host, { tabs: ['api'] });
+    assert.deepEqual(r.plan.actions, []);
+    assert.match(r.problems[0]!.message, /Available: \(none\)/);
+  });
+
+  it('rejects --only excluding terminals when tabs are selected', () => {
+    const host = fakeHost('win');
+    const { config } = loadConfigText(SAMPLE, host, 'cfg');
+    const r = planWorkspace(config.workspaces.get('shop')!, config.settings, host, { tabs: ['api'], only: ['editor'] });
+    assert.deepEqual(r.plan.actions, []);
+    assert.match(r.problems[0]!.message, /--only must include terminals/);
+  });
+
+  it('does not resolve shells for unselected terminals', () => {
+    const host = fakeHost('win');
+    const { config } = loadConfigText(SAMPLE, host, 'cfg');
+    const ws = config.workspaces.get('shop')!;
+    ws.terminals[1]!.shell = 'missing-shell';
+    const r = planWorkspace(ws, config.settings, host, { tabs: ['api'], terminal: 'merged' });
+    assert.deepEqual(r.problems, []);
+    assert.deepEqual(r.plan.actions[0]!.merged!.map((t) => t.name), ['api']);
+  });
+});
+
 describe('terminal choice', () => {
   it('auto-detects per OS', () => {
     assert.equal(pick(fakeHost('win', { commands: ['wt'] })), 'wt');

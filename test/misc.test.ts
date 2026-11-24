@@ -78,4 +78,16 @@ describe('argument parsing', () => {
     assert.throws(() => parseArgs(['--only', 'termnals']), (e: WsError) => /did you mean "terminals"/.test(e.message));
     assert.throws(() => parseArgs(['--terminal']), (e: WsError) => /needs a value/.test(e.message));
   });
+  it('selects named tabs with repeated flags in either form', () => {
+    const a = parseArgs(['shop', '--tab', 'api', '--tab=web app', '--terminal', 'merged']);
+    assert.deepEqual(a.positionals, ['shop']);
+    assert.deepEqual(a.tabs, ['api', 'web app']);
+    assert.equal(a.terminal, 'merged');
+    assert.deepEqual(parseArgs(['shop', '--tab', 'api,web']).tabs, ['api,web']);
+  });
+  it('rejects missing or blank tab names', () => {
+    for (const argv of [['--tab'], ['--tab', '--dry-run'], ['--tab='], ['--tab', '  ']]) {
+      assert.throws(() => parseArgs(argv), (e: WsError) => e.exitCode === 2 && /--tab needs/.test(e.message));
+    }
+  });
 });

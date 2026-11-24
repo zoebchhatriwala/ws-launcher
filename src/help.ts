@@ -103,6 +103,15 @@ settings.terminal: auto picks the first one installed:
             x-terminal-emulator (one window each)
 Force one: terminal: kitty   or for one run: ws shop --terminal kitty
 
+SELECT NAMED TABS
+  ws shop --tab api                  run only the tab named api
+  ws shop --tab api --tab web         select several, in config order
+  ws shop --tab api --terminal merged run the selected tab here
+  Names must match exactly; quote names that contain spaces.
+  --tab opens only terminals by default. To include the editor too:
+  ws shop --tab api --only editor,terminals
+  --terminal chooses the terminal application; --tab selects entries.
+
 HOW "run" IS RUN
   - In your normal shell, with your profile/rc file loaded, so nvm, pyenv,
     conda and friends work.
@@ -206,7 +215,9 @@ JUST OPEN FOLDERS, NO SERVERS
 
 ONLY SOME PARTS
   ws shop --only terminals          servers only, no editor or browser
-  ws shop --only editor,urls`,
+  ws shop --only editor,urls
+  ws shop --tab api                 just the api terminal
+  ws shop --tab api --tab web       api and web terminals`,
   },
 
   shortcuts: {

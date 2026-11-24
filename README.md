@@ -83,6 +83,7 @@ Options when opening a workspace:
 - `--dry-run` prints every file that would be written and every process that would start, with exact arguments, and does nothing.
 - `--only editor,terminals,urls,explorer,apps` runs only some sections.
 - `--terminal <id>` uses a different terminal for this run, e.g. `--terminal merged`.
+- `--tab <name>` runs only the terminal entry with that exact name. Repeat it to select several tabs. It defaults to the terminals section; add `--only editor,terminals` to open the editor too.
 
 ## Config
 
@@ -161,6 +162,17 @@ With `terminal: auto`, ws picks the first available:
 | Windows | `wt` (Windows Terminal), `conhost` | wt: yes; conhost: one window each |
 | macOS | `iterm` (iTerm2), `terminal-app` | iTerm2: yes; Terminal.app: one window each |
 | Linux | `$TERMINAL`, then your desktop's own terminal, then `gnome-terminal`, `konsole`, `xfce4-terminal`, `kitty`, `wezterm`, `alacritty`, `x-terminal-emulator` | gnome-terminal, konsole, xfce4-terminal, kitty: yes; others: one window each |
+
+Select terminal entries by their configured `name`:
+
+```sh
+ws shop --tab api                       # only the api terminal
+ws shop --tab api --tab web              # selected terminals, in config order
+ws shop --tab api --terminal merged      # run api in the current window
+ws shop --tab api --only editor,terminals # also open the editor
+```
+
+Names must match exactly; quote names containing spaces. Unknown names are reported before anything launches. `--terminal` chooses the terminal application; `--tab` selects entries from the workspace's `terminals` list. Only selected folders are checked when using `--tab`.
 
 How a terminal runs your command:
 
