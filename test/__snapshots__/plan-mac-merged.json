@@ -1,0 +1,113 @@
+{
+  "workspace": "shop",
+  "terminal": "merged",
+  "actions": [
+    {
+      "section": "apps",
+      "label": "start open -a Docker",
+      "files": [],
+      "spawns": [
+        {
+          "command": "/bin/sh",
+          "args": [
+            "-c",
+            "open -a Docker"
+          ]
+        }
+      ]
+    },
+    {
+      "section": "editor",
+      "label": "open /Users/dev/code/shop/api in code",
+      "files": [],
+      "spawns": [
+        {
+          "command": "/usr/local/bin/code",
+          "args": [
+            "/Users/dev/code/shop/api"
+          ]
+        }
+      ]
+    },
+    {
+      "section": "editor",
+      "label": "open /Users/dev/code/my shop/web in code",
+      "files": [],
+      "spawns": [
+        {
+          "command": "/usr/local/bin/code",
+          "args": [
+            "/Users/dev/code/my shop/web"
+          ]
+        }
+      ]
+    },
+    {
+      "section": "terminals",
+      "label": "run terminals here (merged mode)",
+      "files": [],
+      "spawns": [],
+      "merged": [
+        {
+          "name": "api",
+          "spawn": {
+            "command": "/bin/zsh",
+            "args": [
+              "-i",
+              "-c",
+              ". .venv/bin/activate && uvicorn main:app --reload"
+            ],
+            "cwd": "/Users/dev/code/shop/api"
+          }
+        },
+        {
+          "name": "web app",
+          "spawn": {
+            "command": "/bin/zsh",
+            "args": [
+              "-i",
+              "-c",
+              "npm run dev -- --host \"0.0.0.0\"; echo 'it''s done' | cat && echo \"$HOME\" > out.txt"
+            ],
+            "cwd": "/Users/dev/code/my shop/web"
+          }
+        }
+      ]
+    },
+    {
+      "section": "explorer",
+      "label": "show /Users/dev/code/shop/docs in the file manager",
+      "files": [],
+      "spawns": [
+        {
+          "command": "open",
+          "args": [
+            "/Users/dev/code/shop/docs"
+          ]
+        }
+      ]
+    },
+    {
+      "section": "urls",
+      "label": "open http://localhost:3000/?a=1&b=2",
+      "files": [],
+      "spawns": [
+        {
+          "command": "open",
+          "args": [
+            "http://localhost:3000/?a=1&b=2"
+          ]
+        }
+      ],
+      "waitFor": {
+        "host": "localhost",
+        "port": 3000,
+        "timeoutSec": 60
+      }
+    }
+  ],
+  "notes": [
+    "Terminals run inside this window (merged mode). Press Ctrl+C to stop them.",
+    "Terminal \"shell\" has no run command, so there is nothing to run in merged mode."
+  ]
+}

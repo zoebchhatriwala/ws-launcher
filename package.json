@@ -1,0 +1,47 @@
+{
+  "name": "ws-launcher",
+  "version": "0.1.0",
+  "description": "Open a whole dev workspace with one command: editor windows, terminal tabs running your dev servers, URLs and apps. Works on Windows, macOS and Linux.",
+  "keywords": [
+    "workspace",
+    "launcher",
+    "developer-tools",
+    "terminal",
+    "vscode",
+    "dev-environment",
+    "productivity",
+    "cli"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "ws": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "config.example.yaml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OWNER/ws-launcher.git"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepare": "npm run build",
+    "pretest": "tsc -p tsconfig.test.json",
+    "test": "node scripts/run-tests.mjs",
+    "test:update": "tsc -p tsconfig.test.json && node scripts/run-tests.mjs --update"
+  },
+  "dependencies": {
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.6.0"
+  }
+}

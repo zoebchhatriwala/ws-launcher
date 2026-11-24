@@ -1,0 +1,48 @@
+# Example ws config. Copy to ~/.ws/config.yaml (Windows: %USERPROFILE%\.ws\config.yaml),
+# or run "ws add" inside a project folder to generate entries automatically.
+#
+# Any string value can be written per OS:
+#   run: { win: ..., mac: ..., linux: ..., default: ... }
+# The current OS's key wins, then "default". With neither, the item is skipped on that OS.
+
+version: 1
+
+settings:
+  root: ~/code            # optional; relative paths below resolve against this
+  editor: code            # any command that accepts a folder path (code, cursor, zed, idea ...)
+  terminal: auto          # auto, merged, or a terminal id (see README)
+  # shell: zsh            # default shell for terminals; on Windows: powershell, pwsh or cmd
+
+workspaces:
+  shop:
+    description: Shop web stack
+    editor:                           # folders to open in the editor, one window each
+      - shop/api
+      - shop/web
+    terminals:
+      - name: api
+        cwd: shop/api
+        run:                          # per-OS value
+          win: .\.venv\Scripts\Activate.ps1; uvicorn main:app --reload
+          default: source .venv/bin/activate && uvicorn main:app --reload
+      - name: web
+        cwd: shop/web
+        run: npm run dev              # plain string: same on every OS
+      - name: shell
+        cwd: shop/api                 # no "run": just an open shell in that folder
+    urls:
+      - url: http://localhost:3000
+        wait_for: localhost:3000      # optional: open only once this host:port accepts connections
+    explorer:                         # folders to open in the file manager
+      - shop/api/docs
+    apps:                             # other programs to start, detached
+      - win: '"C:\Program Files\Docker\Docker\Docker Desktop.exe"'
+        mac: open -a Docker
+
+  blog:
+    editor: [blog]
+    terminals:
+      - cwd: blog
+        run: npm run dev
+    urls:
+      - http://localhost:4321
