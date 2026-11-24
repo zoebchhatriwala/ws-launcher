@@ -1,0 +1,27 @@
+name: Feature request
+description: An idea, or support for another terminal, editor or platform.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation and what gets in the way today, before you describe a solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like ws to do?
+      description: For example, the config you'd like to write or the command you'd like to run.
+  - type: input
+    id: platform
+    attributes:
+      label: OS, terminal and shell
+      placeholder: e.g. Linux, foot, zsh
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd be willing to open a pull request for this (see CONTRIBUTING.md).

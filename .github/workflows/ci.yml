@@ -2,19 +2,29 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
+    name: test (${{ matrix.os }}, node ${{ matrix.node }})
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
-        node: [20, 22]
+        node: [20, 22, 24]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -29,6 +39,26 @@ jobs:
           mkdir -p "$RUNNER_TEMP/proj"
           printf 'version: 1\nworkspaces:\n  ci:\n    terminals:\n      - name: hello\n        cwd: %s\n        run: node -e "console.log(42)"\n' "$RUNNER_TEMP/proj" > "$WS_CONFIG"
           node dist/cli.js list
+          node dist/cli.js doctor || true
           node dist/cli.js ci --dry-run
           node dist/cli.js ci --terminal merged | tee out.txt
           grep -q '\[hello\] 42' out.txt
+
+  package:
+    name: package installs and runs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Pack, install globally, run
+        run: |
+          npm pack --silent > tarball.txt
+          tar -tzf "$(cat tarball.txt)" | sort
+          npm install -g "./$(cat tarball.txt)"
+          ws --version
+          test "$(ws --version)" = "$(node -p 'require("./package.json").version')"
+          ws help start > /dev/null

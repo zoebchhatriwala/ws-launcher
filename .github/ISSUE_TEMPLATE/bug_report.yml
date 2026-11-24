@@ -1,0 +1,42 @@
+name: Bug report
+description: Something ws did wrong or failed to do.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. `ws doctor` answers most of the first questions, so please include its output.
+        For a security problem, use the repository's Security tab instead of a public issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you ran, what you expected, and what happened instead.
+      placeholder: |
+        I ran `ws shop`. I expected three tabs in Windows Terminal, but only one opened and it showed ...
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `ws doctor`
+      description: It shows your OS, Node version, and the editor, terminal and shell ws detected. Remove anything private.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: dryrun
+    attributes:
+      label: Output of `ws <name> --dry-run` (if a launch went wrong)
+      description: The exact commands and scripts ws runs. Remove anything private.
+      render: text
+  - type: textarea
+    id: config
+    attributes:
+      label: The workspace from your config (if relevant)
+      render: yaml
+  - type: input
+    id: terminal
+    attributes:
+      label: Terminal app and shell
+      placeholder: e.g. Windows Terminal + PowerShell 7, iTerm2 + zsh, GNOME Terminal + fish

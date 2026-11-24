@@ -3,3 +3,4 @@ dist/
 .test-build/
 *.log
 .devmind/
+*.tgz

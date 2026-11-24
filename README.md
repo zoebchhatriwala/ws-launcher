@@ -1,6 +1,10 @@
 # ws
 
-`ws` opens a whole development workspace with one command: your editor windows, terminal tabs already running your dev servers, the browser tabs and apps you need. You describe each project once in a config file; after that, `ws shop` (or a double-click on a desktop icon) brings it all up on Windows, macOS or Linux.
+[![CI](https://github.com/OWNER/ws-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/ws-launcher/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/ws-launcher)](https://www.npmjs.com/package/ws-launcher)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+`ws` opens a whole development workspace with one command: your editor windows, terminal tabs already running your dev servers, and the browser tabs and apps you need. You describe each project once in a config file. After that, `ws shop` (or a double-click on a desktop icon) brings it all up on Windows, macOS or Linux.
 
 ```
 $ ws shop
@@ -11,6 +15,12 @@ Launching shop
   waiting for localhost:3000 before opening http://localhost:3000
   > open http://localhost:3000
 ```
+
+- **Zero setup for common projects.** `ws add` detects dev scripts, docker compose and virtualenvs, or `ws ai` lets any AI chat write the config for you.
+- **Your real shell.** Commands run with your `.zshrc`, `.bashrc` or PowerShell profile loaded, so nvm, pyenv and conda work. When a command stops, its tab stays open at a prompt.
+- **One config for every machine.** Per-OS values let the same file drive Windows, macOS and Linux.
+- **Nothing half-launches.** Every config mistake is reported at once, with "did you mean", before anything opens. `--dry-run` shows exactly what would run.
+- **Works without a GUI.** Over SSH or in CI, terminals run in the current window with prefixed output.
 
 ## Install
 
@@ -172,7 +182,7 @@ ws shop --tab api --terminal merged      # run api in the current window
 ws shop --tab api --only editor,terminals # also open the editor
 ```
 
-Names must match exactly; quote names containing spaces. Unknown names are reported before anything launches. `--terminal` chooses the terminal application; `--tab` selects entries from the workspace's `terminals` list. Only selected folders are checked when using `--tab`.
+Names must match exactly. Quote names that contain spaces. Unknown names are reported before anything launches. `--terminal` chooses the terminal application, and `--tab` selects entries from the workspace's `terminals` list. With `--tab` or `--only`, ws checks only the folders that the selected tabs and sections use.
 
 How a terminal runs your command:
 
@@ -217,29 +227,40 @@ Run `ws doctor` first. It shows the config path, OS, editor, the terminal ws wil
 | GNOME: the desktop icon will not launch | Right-click it and choose **Allow Launching**. |
 | See exactly what ws runs | `ws <name> --dry-run`. Set `WS_DEBUG=1` for stack traces. |
 
-Exit codes: `0` success, `1` config problem, `2` usage error, `3` something failed to launch. A failed action does not stop the others; failures are listed at the end.
+Exit codes: `0` success, `1` config problem, `2` usage error, `3` something failed to launch. A failed action does not stop the others. Failures are listed at the end.
+
+### Environment variables
+
+| Variable | Effect |
+|---|---|
+| `WS_CONFIG` | Path of the config file, instead of `~/.ws/config.yaml`. |
+| `WS_DEBUG` | Set to `1` to print stack traces for unexpected errors. |
+| `NO_COLOR` | Turns colored output off. |
+| `FORCE_COLOR` | Turns colored output on, even when it is not a terminal (`0` turns it off). |
 
 ## What ws does not do (yet)
 
 - Close or stop a workspace. Terminals belong to the terminal app once opened.
 - Restore window positions or split panes.
-- Notice that a workspace is already open; running it twice opens it twice.
+- Notice that a workspace is already open. Running it twice opens it twice.
 - tmux, WSL or remote targets.
 
-## Development
+Ideas and pull requests for these are welcome. See [Contributing](#contributing).
+
+## Security
+
+ws runs the commands in your config file with your permissions. That is its job, so treat the config like a shell script, and read any `run` commands an AI suggests before you save them. `ws ai` never sends anything over the network: it only uses your clipboard. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Bug reports and pull requests are welcome, especially new terminal adapters. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, tests and a step-by-step guide to adding a terminal, and [docs/DESIGN.md](docs/DESIGN.md) explains how ws works and why.
 
 ```sh
 npm install
-npm test               # builds, then runs unit and snapshot tests
-npm run test:update    # accept intentional changes to plan snapshots
+npm test               # type-check, then unit, snapshot and CLI tests
 npm link               # put your working copy on PATH as `ws`
 ```
 
-Source layout:
+## License
 
-- `src/config`: loading and validation.
-- `src/plan`: the pure planner, which turns a workspace into exact processes and files for a given OS.
-- `src/exec`: the only code with side effects.
-- `src/commands`: `add`, `edit`, `shortcut` and `doctor`.
-
-Plans for all three OSes and every terminal are snapshot-tested on any machine; see `test/__snapshots__/`.
+[MIT](LICENSE)

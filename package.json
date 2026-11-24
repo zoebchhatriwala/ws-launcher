@@ -21,6 +21,7 @@
     "dist",
     "config.example.yaml",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
@@ -30,9 +31,15 @@
     "type": "git",
     "url": "git+https://github.com/OWNER/ws-launcher.git"
   },
+  "homepage": "https://github.com/OWNER/ws-launcher#readme",
+  "bugs": {
+    "url": "https://github.com/OWNER/ws-launcher/issues"
+  },
   "scripts": {
+    "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc -p tsconfig.json",
     "prepare": "npm run build",
+    "prepublishOnly": "npm test",
     "pretest": "tsc -p tsconfig.test.json",
     "test": "node scripts/run-tests.mjs",
     "test:update": "tsc -p tsconfig.test.json && node scripts/run-tests.mjs --update"
