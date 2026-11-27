@@ -31,8 +31,44 @@ function fixture(t: TestContext) {
   const run = (...args: string[]) => spawnSync(process.execPath, [
     path.resolve('.test-build/src/cli.js'), ...args, '--terminal', 'merged', '--dry-run',
   ], { encoding: 'utf8', timeout: 10000, env: { ...process.env, WS_CONFIG: config, NO_COLOR: '1' } });
-  return { dir, run };
+  return { dir, run, config };
 }
+
+describe('section shortcut CLI launches', () => {
+  it('-e opens only the editor despite missing unrelated folders', (t) => {
+    const { dir, run, config } = fixture(t);
+    fs.writeFileSync(config, stringify({
+      settings: { editor: `"${process.execPath}"` },
+      workspaces: {
+        demo: {
+          editor: [path.join(dir, 'backend')],
+          terminals: [{ cwd: path.join(dir, 'missing-terminal'), run: 'echo unselected-terminal' }],
+          explorer: [path.join(dir, 'missing-explorer')],
+          apps: ['echo unselected-app'],
+          urls: ['http://localhost:3000'],
+        },
+      },
+    }));
+    const short = run('demo', '-e');
+    const long = run('demo', '--only', 'editor');
+    assert.equal(short.status, 0, short.stderr);
+    assert.equal(short.stdout, long.stdout);
+    assert.match(short.stdout, /open .*backend in/);
+    assert.doesNotMatch(short.stdout, /unselected|missing-|http:\/\/localhost:3000/);
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['backend', 'config.yaml']);
+  });
+
+  it('combines shortcuts and preserves named tab selection', (t) => {
+    const { run } = fixture(t);
+    const short = run('demo', '-t', '-u', '--tab', 'backend');
+    const long = run('demo', '--only', 'terminals,urls', '--tab', 'backend');
+    assert.equal(short.status, 0, short.stderr);
+    assert.equal(short.stdout, long.stdout);
+    assert.match(short.stdout, /echo selected-backend/);
+    assert.match(short.stdout, /http:\/\/localhost:3000/);
+    assert.doesNotMatch(short.stdout, /unselected|missing-editor/);
+  });
+});
 
 describe('reading the config file', () => {
   const cli = (config: string, ...args: string[]) =>

@@ -4,6 +4,10 @@ Notable changes to ws are recorded here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Section shortcuts: `-e` (editor), `-t` (terminals), `-u` (URLs), `-x` (explorer), `-a` (apps), and `-o` as an alias for `--only`. Section shortcuts can be combined.
+
 ## [0.1.0]
 
 The first public release.

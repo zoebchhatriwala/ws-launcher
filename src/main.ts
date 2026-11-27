@@ -40,7 +40,8 @@ Usage:
 
 Options for opening:
   --dry-run                 print what would happen; launch nothing, write nothing
-  --only <sections>         comma-separated subset of: ${SECTIONS.join(', ')}
+  --only, -o <sections>     comma-separated subset of: ${SECTIONS.join(', ')}
+  -e, -t, -u, -x, -a       only editor, terminals, URLs, explorer, apps (combine flags)
   --terminal <id>           use this terminal for this run (e.g. merged, wt, kitty)
   --tab <name>              run only this named terminal tab (repeat for several)
 
@@ -81,10 +82,18 @@ export interface Args {
   fromShortcut: boolean;
 }
 
-const FLAGS = ['--dry-run', '--only', '--terminal', '--tab', '--name', '--in', '--paste', '--yes', '--help', '--version', '--from-shortcut'];
+const SECTION_SHORTCUTS: Readonly<Record<string, Section>> = {
+  '-e': 'editor',
+  '-t': 'terminals',
+  '-u': 'urls',
+  '-x': 'explorer',
+  '-a': 'apps',
+};
+const FLAGS = ['--dry-run', '--only', '-o', ...Object.keys(SECTION_SHORTCUTS), '--terminal', '--tab', '--name', '--in', '--paste', '--yes', '--help', '--version', '--from-shortcut'];
 
 export function parseArgs(argv: string[]): Args {
   const a: Args = { positionals: [], dryRun: false, paste: false, yes: false, help: false, version: false, fromShortcut: false };
+  const shortcutSections: Section[] = [];
   for (let i = 0; i < argv.length; i++) {
     const raw = argv[i]!;
     if (raw === '--') {
@@ -97,6 +106,12 @@ export function parseArgs(argv: string[]): Args {
     }
     const eq = raw.indexOf('=');
     const flag = eq > 0 ? raw.slice(0, eq) : raw;
+    const section = SECTION_SHORTCUTS[flag];
+    if (section) {
+      if (eq > 0) throw new WsError(EXIT.usage, `${flag} does not take a value`);
+      shortcutSections.push(section);
+      continue;
+    }
     const value = () => {
       if (eq > 0) return raw.slice(eq + 1);
       const v = argv[++i];
@@ -140,7 +155,8 @@ export function parseArgs(argv: string[]): Args {
       case '--paste':
         a.paste = true;
         break;
-      case '--only': {
+      case '--only':
+      case '-o': {
         const parts = value()
           .split(',')
           .map((s) => s.trim())
@@ -161,6 +177,7 @@ export function parseArgs(argv: string[]): Args {
       }
     }
   }
+  if (shortcutSections.length) a.only = [...new Set([...(a.only ?? []), ...shortcutSections])];
   return a;
 }
 

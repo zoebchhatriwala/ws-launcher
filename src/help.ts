@@ -214,10 +214,19 @@ JUST OPEN FOLDERS, NO SERVERS
     explorer: [notes/attachments]
 
 ONLY SOME PARTS
+  ws shop -e                       editor only
+  ws shop -t                       terminals only
+  ws shop -e -t                    editor and terminals
+  ws shop -u                       URLs only
+  ws shop -x                       file manager only
+  ws shop -a                       apps only
+  ws shop -o editor,urls           short form of --only
   ws shop --only terminals          servers only, no editor or browser
   ws shop --only editor,urls
   ws shop --tab api                 just the api terminal
-  ws shop --tab api --tab web       api and web terminals`,
+  ws shop --tab api --tab web       api and web terminals
+  ws shop --tab api -e -t           editor and the api terminal
+  Shortcuts combine with each other and with --only, in any order.`,
   },
 
   shortcuts: {

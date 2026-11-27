@@ -97,6 +97,27 @@ describe('argument parsing', () => {
     assert.throws(() => parseArgs(['--only', 'termnals']), (e: WsError) => /did you mean "terminals"/.test(e.message));
     assert.throws(() => parseArgs(['--terminal']), (e: WsError) => /needs a value/.test(e.message));
   });
+  it('supports section shortcuts and combines selections regardless of order', () => {
+    const shortcuts = ['-e', '-t', '-u', '-x', '-a'];
+    const sections = ['editor', 'terminals', 'urls', 'explorer', 'apps'];
+    shortcuts.forEach((flag, i) => assert.deepEqual(parseArgs(['shop', flag]).only, [sections[i]]));
+    assert.deepEqual(parseArgs(['shop', ...shortcuts]).only, sections);
+    assert.deepEqual(parseArgs(['shop', '-e', '-e', '-t']).only, ['editor', 'terminals']);
+    for (const flag of ['--only', '-o']) {
+      assert.deepEqual(parseArgs(['shop', flag, 'editor,urls']).only, ['editor', 'urls']);
+      assert.deepEqual(parseArgs(['shop', `${flag}=editor,urls`]).only, ['editor', 'urls']);
+      assert.deepEqual(parseArgs(['shop', '-e', flag, 'editor,urls']).only, ['editor', 'urls']);
+      assert.deepEqual(parseArgs(['shop', flag, 'editor,urls', '-e']).only, ['editor', 'urls']);
+    }
+    assert.deepEqual(parseArgs(['--', '-e']).positionals, ['-e']);
+    assert.equal(parseArgs(['--', '-e']).only, undefined);
+  });
+  it('validates shortcut arguments', () => {
+    assert.throws(() => parseArgs(['-o']), (e: WsError) => e.exitCode === 2 && /needs a value/.test(e.message));
+    assert.throws(() => parseArgs(['-o=']), (e: WsError) => e.exitCode === 2 && /at least one section/.test(e.message));
+    assert.throws(() => parseArgs(['-o', 'termnals']), (e: WsError) => /did you mean "terminals"/.test(e.message));
+    assert.throws(() => parseArgs(['-e=urls']), (e: WsError) => e.exitCode === 2 && /does not take a value/.test(e.message));
+  });
   it('selects named tabs with repeated flags in either form', () => {
     const a = parseArgs(['shop', '--tab', 'api', '--tab=web app', '--terminal', 'merged']);
     assert.deepEqual(a.positionals, ['shop']);

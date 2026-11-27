@@ -91,7 +91,8 @@ The prompt is printed before you paste it anywhere, so you can check it first.
 Options when opening a workspace:
 
 - `--dry-run` prints every file that would be written and every process that would start, with exact arguments, and does nothing.
-- `--only editor,terminals,urls,explorer,apps` runs only some sections.
+- `--only editor,terminals,urls,explorer,apps` (or `-o`) runs only some sections.
+- Shortcuts: `-e` editor, `-t` terminals, `-u` URLs, `-x` explorer, `-a` apps. For example, `ws shop -e` opens only the editor; `ws shop -e -t` opens the editor and terminals. Shortcuts combine with each other and with `--only`, in any order.
 - `--terminal <id>` uses a different terminal for this run, e.g. `--terminal merged`.
 - `--tab <name>` runs only the terminal entry with that exact name. Repeat it to select several tabs. It defaults to the terminals section; add `--only editor,terminals` to open the editor too.
 
