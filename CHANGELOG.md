@@ -4,10 +4,6 @@ Notable changes to ws are recorded here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
-### Added
-
-- Section shortcuts: `-e` (editor), `-t` (terminals), `-u` (URLs), `-x` (explorer), `-a` (apps), and `-o` as an alias for `--only`. Section shortcuts can be combined.
-
 ## [0.1.0]
 
 The first public release.
@@ -19,6 +15,7 @@ The first public release.
 - `ws ai` builds a prompt for any AI chat, then checks the reply and merges it into your config, keeping your comments.
 - `ws list`, an interactive picker, `ws edit`, `ws doctor`, `ws shortcut` (desktop icons on Windows, macOS and Linux) and built-in guides (`ws help <topic>`).
 - `--dry-run`, `--only`, `--terminal` and `--tab`.
+- Section shortcuts: `-e` (editor), `-t` (terminals), `-u` (URLs), `-x` (explorer), `-a` (apps), and `-o` as an alias for `--only`. They can be combined.
 - Terminal adapters for Windows Terminal, conhost, iTerm2, Terminal.app, GNOME Terminal, Konsole, Xfce Terminal, kitty, WezTerm, Alacritty and x-terminal-emulator, plus merged mode for SSH and CI.
 - One config file for every OS, through per-OS values.
 - `NO_COLOR` and `FORCE_COLOR` support.
