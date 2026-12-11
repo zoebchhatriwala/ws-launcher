@@ -2,9 +2,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { describe, it, type TestContext } from 'node:test';
+import { after, describe, it, type TestContext } from 'node:test';
 import { stringify } from 'yaml';
 import { tempDir } from './helpers.js';
+
+// On Linux, URLs and folders open with xdg-open, which minimal machines (CI, containers) lack.
+// A stub on PATH lets the URL checks pass; --dry-run never runs it.
+const stubBin = tempDir('stub-bin');
+after(() => fs.rmSync(stubBin, { recursive: true, force: true }));
+fs.writeFileSync(path.join(stubBin, 'xdg-open'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+// Windows needs no stub (and names the variable Path), so PATH is only set elsewhere.
+const stubPath = process.platform === 'win32' ? {} : { PATH: `${stubBin}${path.delimiter}${process.env.PATH ?? ''}` };
 
 function fixture(t: TestContext) {
   const dir = tempDir('tab-selection');
@@ -30,7 +38,7 @@ function fixture(t: TestContext) {
   }));
   const run = (...args: string[]) => spawnSync(process.execPath, [
     path.resolve('.test-build/src/cli.js'), ...args, '--terminal', 'merged', '--dry-run',
-  ], { encoding: 'utf8', timeout: 10000, env: { ...process.env, WS_CONFIG: config, NO_COLOR: '1' } });
+  ], { encoding: 'utf8', timeout: 10000, env: { ...process.env, ...stubPath, WS_CONFIG: config, NO_COLOR: '1' } });
   return { dir, run, config };
 }
 

@@ -30,7 +30,8 @@ function host(env: Record<string, string> = {}): Host {
     home: root,
     cwd: path.join(root, 'code'),
     env: { SHELL: '/bin/sh', PATH: '', ...env },
-    which: (c) => (c === 'code' ? '/bin/code' : null),
+    // code and xdg-open "installed", so checks pass the same on every OS
+    which: (c) => (c === 'code' || c === 'xdg-open' ? `/bin/${c}` : null),
     exists: (p) => fs.existsSync(p),
     isDir: (p) => fs.existsSync(p) && fs.statSync(p).isDirectory(),
     nodePath: process.execPath,
