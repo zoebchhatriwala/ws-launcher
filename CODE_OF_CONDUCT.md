@@ -6,4 +6,4 @@ In short: be kind, assume good intent, and keep discussion about the work. Haras
 
 ## Reporting
 
-If someone's behavior concerns you, contact the maintainer privately: [@OWNER](https://github.com/OWNER) on GitHub, or GitHub's **Report content** option on the comment or issue. Reports are handled confidentially. The maintainer may remove comments, lock threads, or block contributors who break this code, as described in the Contributor Covenant's enforcement guidelines.
+If someone's behavior concerns you, contact the maintainer privately: [@zoebchhatriwala](https://github.com/zoebchhatriwala) on GitHub, or GitHub's **Report content** option on the comment or issue. Reports are handled confidentially. The maintainer may remove comments, lock threads, or block contributors who break this code, as described in the Contributor Covenant's enforcement guidelines.

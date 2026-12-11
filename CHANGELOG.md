@@ -23,5 +23,5 @@ The first public release.
 - One config file for every OS, through per-OS values.
 - `NO_COLOR` and `FORCE_COLOR` support.
 
-[Unreleased]: https://github.com/OWNER/ws-launcher/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/OWNER/ws-launcher/releases/tag/v0.1.0
+[Unreleased]: https://github.com/zoebchhatriwala/ws-launcher/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/zoebchhatriwala/ws-launcher/releases/tag/v0.1.0

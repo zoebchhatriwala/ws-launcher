@@ -29,11 +29,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OWNER/ws-launcher.git"
+    "url": "git+https://github.com/zoebchhatriwala/ws-launcher.git"
   },
-  "homepage": "https://github.com/OWNER/ws-launcher#readme",
+  "homepage": "https://github.com/zoebchhatriwala/ws-launcher#readme",
   "bugs": {
-    "url": "https://github.com/OWNER/ws-launcher/issues"
+    "url": "https://github.com/zoebchhatriwala/ws-launcher/issues"
   },
   "scripts": {
     "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",

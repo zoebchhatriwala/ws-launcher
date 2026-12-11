@@ -13,7 +13,7 @@ For security problems, follow [SECURITY.md](SECURITY.md) instead of opening a pu
 You need Node.js 20 or later and git.
 
 ```sh
-git clone https://github.com/OWNER/ws-launcher.git
+git clone https://github.com/zoebchhatriwala/ws-launcher.git
 cd ws-launcher
 npm install            # also builds dist/
 npm test               # type-checks, then runs every test
